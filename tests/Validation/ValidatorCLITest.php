@@ -38,4 +38,17 @@ class ValidatorCLITest extends TestCase
 
         $this->assertSame(['--plugins', 'DGPR', '--dgpr-skip-inclusion'], $args);
     }
+
+    public function testComplexityTolerance(): void
+    {
+        $args = $this->reconstructArgs([
+            'plugins' => 'DGPR',
+            'complexity-tolerance' => '[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]',
+        ]);
+
+        $this->assertSame([
+            '--plugins', 'DGPR',
+            '--complexity-tolerance', '[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]',
+        ], $args);
+    }
 }

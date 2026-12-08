@@ -103,6 +103,12 @@
       "description": "Plugin DGPR : ne pas exécuter le contrôle de topologie des ISO_HT et ISO_DEB (DGPR_ISO_HT_FUSION_NOT_SURFACE_INOND, DGPR_ISO_HT_INTERSECTS, DGPR_ISO_HT_GEOM_ERROR)",
       "example": true
     },
+    "complexity-tolerance": {
+      "type": "string",
+      "description": "Seuils de complexité géométrique (validator-cli >= 4.7.3, contrôle de validator-core : avec ou sans plugin) : avertissement puis erreur, 5 valeurs par groupe (sommets, parties, anneaux, densité en sommets par mètre, sommets à partir desquels la densité est contrôlée), -1 désactive un nombre maximum. Codes ATTRIBUTE_GEOMETRY_COMPLEXITY_WARNING et ATTRIBUTE_GEOMETRY_COMPLEXITY_ERROR",
+      "pattern": "^\\[\\[[^\\[\\]]+\\], \\[[^\\[\\]]+\\]\\]$",
+      "example": "[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]"
+    },
     "delete-data": {
       "type": "boolean",
       "description": "Donnees à supprimer immédiatement après la validation.",

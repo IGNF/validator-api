@@ -553,6 +553,63 @@ class ValidationControllerTest extends WebTestCase
     }
 
     /**
+     * Updating arguments with the geometry complexity thresholds.
+     */
+    public function testUpdateArgumentsComplexityTolerance()
+    {
+        $validation = $this->getValidationFixture(ValidationsFixtures::VALIDATION_NO_ARGS);
+
+        $data = [
+            'srs' => 'EPSG:2154',
+            'model' => 'https://www.geoportail-urbanisme.gouv.fr/standard/covadis_di_2018.json',
+            'plugins' => 'DGPR',
+            'complexity-tolerance' => '[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]',
+        ];
+
+        $this->client->request(
+            'PATCH',
+            '/api/validations/'.$validation->getUid(),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode($data)
+        );
+
+        $this->assertStatusCode(200, $this->client);
+        $arguments = \json_decode($this->client->getResponse()->getContent(), true)['arguments'];
+        $this->assertEquals('[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]', $arguments['complexity-tolerance']);
+    }
+
+    /**
+     * Updating arguments with geometry complexity thresholds in an invalid format.
+     */
+    public function testUpdateArgumentsInvalidComplexityTolerance()
+    {
+        $validation = $this->getValidationFixture(ValidationsFixtures::VALIDATION_NO_ARGS);
+
+        $data = [
+            'srs' => 'EPSG:2154',
+            'model' => 'https://www.geoportail-urbanisme.gouv.fr/standard/covadis_di_2018.json',
+            'plugins' => 'DGPR',
+            'complexity-tolerance' => '200000',
+        ];
+
+        $this->client->request(
+            'PATCH',
+            '/api/validations/'.$validation->getUid(),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode($data)
+        );
+
+        $json = \json_decode($this->client->getResponse()->getContent(), true);
+
+        $this->assertStatusCode(400, $this->client);
+        $this->assertEquals('Invalid arguments, check details', $json['message']);
+    }
+
+    /**
      * Updating arguments with invalid boolean values.
      */
     public function testUpdateArgumentsInvalidBoolean()
