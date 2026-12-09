@@ -36,7 +36,7 @@ FROM ${REGISTRY}/library/node:${NODE_IMAGE_VERSION} AS assets
 WORKDIR /opt/validator-api
 COPY package.json package-lock.json webpack.config.js ./
 COPY assets ./assets
-# produces public/build, public/vendor/validator-api-client, public/css, public/font and public/img
+# produces public/build, public/vendor/validator-api-client, public/css, public/font, public/img and public/doc
 RUN npm ci --no-audit --no-fund \
   && npm run build \
   && rm -rf node_modules

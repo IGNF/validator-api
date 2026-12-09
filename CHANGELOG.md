@@ -17,7 +17,7 @@ Branche `upgrade/php85-symfony74` : montée de version PHP 8.5 / Symfony 7.4 et 
 - **L'argument `model` doit être une URL `https://` sur un hôte autorisé** (`VALIDATOR_MODEL_ALLOWED_HOSTS`, par défaut `geoportail-urbanisme.gouv.fr,ignf.github.io`, sous-domaines compris).
 - **`PATCH` et `DELETE` répondent `409`** pendant le traitement d'une validation.
 - **Limite de débit** : au plus `VALIDATION_RATE_LIMIT` (100 par défaut) créations et mises à jour de validations par heure et par adresse IP, puis `429`. Derrière un reverse proxy, l'adresse du client est lue dans `X-Forwarded-For` pour les proxys de `TRUSTED_PROXIES` (par défaut `PRIVATE_SUBNETS`). Si l'ingress n'a pas une IP privée, il faut adapter cette variable, sinon tous les clients partagent la même limite.
-- **Le front n'est plus commité** (`public/build`, `public/vendor`, `public/css`, `public/font`, `public/img`). Il est construit par le Dockerfile (stage `assets`) ou en local avec `npm ci && npm run build`.
+- **Le front n'est plus commité** (`public/build`, `public/vendor`, `public/css`, `public/font`, `public/img`, `public/doc`). Il est construit par le Dockerfile (stage `assets`) ou en local avec `npm ci && npm run build`.
 - **`/api` redirige vers la documentation de la démo** (`/#/api`, swagger-ui 5). L'ancienne page swagger-ui 3 chargée depuis unpkg est supprimée.
 - **`composer.lock`, `symfony.lock` et `package-lock.json` sont versionnés.**
 - **La structure de la base est gérée par les migrations Doctrine.** `DB_UPGRADE=1` lance `doctrine:migrations:migrate` à la place de `doctrine:schema:update`. La migration initiale aligne aussi les bases existantes : elle ajoute les colonnes manquantes, passe `status` et `delete_data` en `NOT NULL` et ajoute la contrainte `CHECK` sur les statuts.
@@ -76,6 +76,8 @@ Branche `upgrade/php85-symfony74` : montée de version PHP 8.5 / Symfony 7.4 et 
 
 - Le fichier `document-info.json` produit par le validator (option `normalize`) est exposé dans le champ `document_info` des validations.
 - `GET /api/validations/{uid}/report` : rapport de validation imprimable (HTML), à enregistrer en PDF avec le navigateur. Avec `?print`, la boîte de dialogue d'impression s'ouvre directement.
+- Rapport PDF : colonnes « Attribut » (`attribute`) et « ID objet » (`id`) ([validator-api-client#30](https://github.com/IGNF/validator-api-client/issues/30)).
+- Démo : le document d'aide du menu « Aide » du client est servi dans `public/doc` ([validator-api-client#29](https://github.com/IGNF/validator-api-client/issues/29)). Il nécessite une version de validator-api-client postérieure à v0.6.9.
 - Logs applicatifs : IP du client, URL, méthode HTTP et user-agent ajoutés à chaque log (`WebProcessor`).
 - Canal de log `audit`, toujours écrit en prod (y compris sans erreur) : création, mise à jour des arguments et suppression des validations, avec l'uid, le nom du dataset et l'IP du client.
 - Variables d'environnement `DATA_DOWNLOAD_ENABLED`, `VALIDATOR_MODEL_ALLOWED_HOSTS`, `VALIDATION_RATE_LIMIT` et `TRUSTED_PROXIES`.

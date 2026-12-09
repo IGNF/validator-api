@@ -155,6 +155,7 @@
 
         .code { font-family: monospace; font-size: 12px; color: #553c9a; }
         .file { color: #4a5568; font-size: 12px; }
+        .attribute, .feature { font-size: 12px; }
 
         @media print {
             body {
@@ -219,9 +220,11 @@
         <table class="entries">
             <thead>
                 <tr>
-                    <th style="width: 30%">Code</th>
-                    <th style="width: 12%">Level</th>
+                    <th style="width: 24%">Code</th>
+                    <th style="width: 11%">Level</th>
                     <th>Message</th>
+                    <th style="width: 13%">Attribut</th>
+                    <th style="width: 12%">ID objet</th>
                 </tr>
             </thead>
             <tbody>
@@ -237,6 +240,10 @@
                             <div class="file">{{ entry.file }}</div>
                         {% endif %}
                     </td>
+                    {# "--" : controls on the validation database without a specific attribute #}
+                    <td class="attribute">{{ entry.attribute is defined and entry.attribute != '--' ? entry.attribute }}</td>
+                    {# line number in the table, or identifier for the controls on the validation database #}
+                    <td class="feature">{{ entry.id|default('') }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

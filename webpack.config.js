@@ -3,12 +3,12 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 /*
  * Demo client (IGNF/validator-api-client) : the built bundle and its static files (css, fonts,
- * images) are copied in public/ and loaded by templates/demo.html.twig.
+ * images, help document) are copied in public/ and loaded by templates/demo.html.twig.
  */
 const clientDir = path.dirname(require.resolve('@ignf/validator-client/package.json'));
 
 // directories of public/ produced by this build (the other files of public/ are kept)
-const GENERATED_DIRS = ['build/', 'vendor/', 'css/', 'font/', 'img/'];
+const GENERATED_DIRS = ['build/', 'vendor/', 'css/', 'font/', 'img/', 'doc/'];
 
 module.exports = {
   entry: './assets/demo.js',
@@ -36,6 +36,12 @@ module.exports = {
         {
           from: path.join(clientDir, 'public/img'),
           to: 'img',
+        },
+        {
+          // help document linked by the "Aide" menu (missing up to validator-api-client v0.6.9)
+          from: path.join(clientDir, 'public/doc'),
+          to: 'doc',
+          noErrorOnMissing: true,
         },
         {
           from: path.join(clientDir, 'public/font'),

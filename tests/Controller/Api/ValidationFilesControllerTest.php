@@ -130,8 +130,8 @@ class ValidationFilesControllerTest extends WebTestCase
     {
         $longMessage = 'chemin '.str_repeat('Donnees_geographiques/', 20).'PM3_ACTE_SUP.dbf';
         $validation = $this->updateValidation(ValidationsFixtures::VALIDATION_WITH_ARGS, Validation::STATUS_FINISHED, [
-            ['level' => 'ERROR', 'code' => 'FILE_EMPTY', 'message' => 'fichier vide <b>é</b>', 'file' => 'a.csv'],
-            ['level' => 'WARNING', 'code' => 'ATTRIBUTE_UNEXPECTED', 'message' => $longMessage],
+            ['level' => 'ERROR', 'code' => 'FILE_EMPTY', 'message' => 'fichier vide <b>é</b>', 'file' => 'a.csv', 'attribute' => 'TYPEZONE', 'id' => '12', 'featureId' => ''],
+            ['level' => 'WARNING', 'code' => 'ATTRIBUTE_UNEXPECTED', 'message' => $longMessage, 'attribute' => '--', 'id' => '3', 'featureId' => 'SIN_1000'],
             ['level' => 'INFO', 'code' => 'TABLE_LOADED', 'message' => 'table chargée'],
         ]);
 
@@ -146,6 +146,11 @@ class ValidationFilesControllerTest extends WebTestCase
         // messages are escaped
         $this->assertStringContainsString('fichier vide &lt;b&gt;é&lt;/b&gt;', $response->getContent());
         $this->assertStringContainsString($longMessage, $response->getContent());
+        // attribute and feature id columns
+        $this->assertEquals(['Code', 'Level', 'Message', 'Attribut', 'ID objet'], $crawler->filter('table.entries')->first()->filter('thead th')->each(fn ($node) => $node->text()));
+        $this->assertEquals(['TYPEZONE', '', ''], $crawler->filter('td.attribute')->each(fn ($node) => $node->text()));
+        // id, not featureId
+        $this->assertEquals(['12', '3', ''], $crawler->filter('td.feature')->each(fn ($node) => $node->text()));
         // print script served by the API (no inline script)
         $this->assertEquals(['/js/report.js'], $crawler->filter('script')->each(fn ($node) => $node->attr('src')));
     }
