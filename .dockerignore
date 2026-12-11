@@ -12,3 +12,28 @@ var
 /public/font/
 /public/img/
 /public/doc/
+
+# dev files
+.gitignore
+.gitattributes
+.github/
+.claude/
+.dockerignore
+Dockerfile
+docker-compose.yml
+compose.override.yaml
+Makefile
+renovate.json
+CONTRIBUTING.md
+CHANGELOG.md
+README.md
+
+# code quality
+phpstan.neon
+phpunit.xml.dist
+.php-cs-fixer*
+.phpunit.result.cache
+
+# documentation (docs/specs is required at runtime : JSON schemas and OpenAPI)
+/docs/*
+!/docs/specs

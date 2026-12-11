@@ -42,6 +42,21 @@ RUN npm ci --no-audit --no-fund \
   && rm -rf node_modules
 
 #----------------------------------------------------------------------
+# Source stage - application code ----------------------------------------
+#----------------------------------------------------------------------
+# tests/ (and its data) removed from production images (COMPOSER_NO_DEV=1) in this intermediate stage,
+# so that no layer of the final image contains them.
+FROM ${REGISTRY}/library/composer:${COMPOSER_IMAGE_VERSION} AS source
+
+ARG COMPOSER_NO_DEV
+
+WORKDIR /opt/validator-api
+COPY . .
+# front sources (built in the assets stage) : not needed at runtime
+RUN rm -rf assets package.json package-lock.json webpack.config.js \
+  && if [ "${COMPOSER_NO_DEV}" = "1" ]; then rm -rf tests .docker; fi
+
+#----------------------------------------------------------------------
 # Production application container ---------------------------------------
 #----------------------------------------------------------------------
 FROM ${REGISTRY}/library/ubuntu:${UBUNTU_IMAGE_VERSION}
@@ -69,15 +84,6 @@ RUN apt-get update -qq \
   && locale-gen fr_FR.UTF-8 \
   && update-locale LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 \
   && update-ca-certificates \
-  && rm -rf /var/lib/apt/lists/*
-
-#------------------------------------------------------------------------
-# Configure https://packages.sury.org/php/ to get latest PHP versions
-#------------------------------------------------------------------------
-RUN apt-get update -qq \
-  && apt-get install --no-install-recommends -y gnupg2 software-properties-common \
-  && add-apt-repository -y ppa:ondrej/php \
-  && apt-get remove -y software-properties-common \
   && rm -rf /var/lib/apt/lists/*
 
 # Install required packages
@@ -135,7 +141,15 @@ RUN chmod +x /usr/local/bin/apache2-foreground \
   && ln -sfT /dev/stdout /var/log/apache2/other_vhosts_access.log \
   # Enable Apache modules and configurations
   && a2enconf security \
-  && a2enmod rewrite remoteip
+  && a2enmod rewrite remoteip headers \
+  # Reduced surface : modules and confs enabled by default on Ubuntu, not needed here (listing, /server-status,
+  # negotiation, /icons alias, HTTP authentication, Order/Allow syntax, CGI)
+  && a2dismod -f autoindex status negotiation alias auth_basic authn_file authz_user access_compat \
+  && a2disconf serve-cgi-bin other-vhosts-access-log \
+  # Build fails if the configuration is invalid or if a module exposed by recent flaws (mod_http2, mod_md,
+  # mod_vhost_alias) or a module disabled above is loaded
+  && apache2ctl configtest \
+  && ! apache2ctl -M 2>/dev/null | grep -Eq '^ *(http2|md|vhost_alias|status|autoindex|negotiation)_module'
 
 #----------------------------------------------------------------------
 # Setup /opt/ign-validator/validator-cli.jar
@@ -161,7 +175,7 @@ RUN apt-get update -qq \
 #----------------------------------------------------------------------
 # Application setup
 #----------------------------------------------------------------------
-COPY . /opt/validator-api
+COPY --from=source /opt/validator-api /opt/validator-api
 WORKDIR /opt/validator-api
 COPY --from=composer --chown=www-data:www-data /opt/validator-api/vendor ./vendor
 COPY --from=assets /opt/validator-api/public ./public

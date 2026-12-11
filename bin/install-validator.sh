@@ -4,9 +4,9 @@
 # Usage : sh bin/install-validator.sh [fichier cible, defaut bin/validator-cli.jar]
 set -eu
 
-VALIDATOR_VERSION=4.7.3
+VALIDATOR_VERSION=4.7.4
 # sha256 de validator-cli.jar (a mettre a jour avec VALIDATOR_VERSION)
-VALIDATOR_SHA256=ac3cc4b0776951d304a8cec7980b71417950ab8d913ac7bcb46635630286cf68
+VALIDATOR_SHA256=4a827aff4b912783860f8463843bb366a7fe365e51a34ea40827dda381a6cf47
 BIN_DIR=$(cd "$(dirname "$0")" && pwd)
 TARGET="${1:-$BIN_DIR/validator-cli.jar}"
 
