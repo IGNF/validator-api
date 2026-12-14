@@ -51,4 +51,17 @@ class ValidatorCLITest extends TestCase
             '--complexity-tolerance', '[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]',
         ], $args);
     }
+
+    public function testMinSizeTolerance(): void
+    {
+        $args = $this->reconstructArgs([
+            'plugins' => 'CNIG',
+            'min-size-tolerance' => '[[-1, -1, -1], [1, 1, 25]]',
+        ]);
+
+        $this->assertSame([
+            '--plugins', 'CNIG',
+            '--min-size-tolerance', '[[-1, -1, -1], [1, 1, 25]]',
+        ], $args);
+    }
 }

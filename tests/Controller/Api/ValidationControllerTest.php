@@ -610,6 +610,104 @@ class ValidationControllerTest extends WebTestCase
     }
 
     /**
+     * Updating arguments with the minimal size thresholds of the geometries.
+     */
+    public function testUpdateArgumentsMinSizeTolerance()
+    {
+        $validation = $this->getValidationFixture(ValidationsFixtures::VALIDATION_NO_ARGS);
+
+        $data = [
+            'srs' => 'EPSG:2154',
+            'model' => 'https://www.geoportail-urbanisme.gouv.fr/standard/covadis_di_2018.json',
+            'plugins' => 'DGPR',
+            'min-size-tolerance' => '[[-1, -1, -1], [1, 1, 25]]',
+        ];
+
+        $this->client->request(
+            'PATCH',
+            '/api/validations/'.$validation->getUid(),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode($data)
+        );
+
+        $this->assertStatusCode(200, $this->client);
+        $arguments = \json_decode($this->client->getResponse()->getContent(), true)['arguments'];
+        $this->assertEquals('[[-1, -1, -1], [1, 1, 25]]', $arguments['min-size-tolerance']);
+    }
+
+    /**
+     * Updating arguments with minimal size thresholds in an invalid format.
+     */
+    public function testUpdateArgumentsInvalidMinSizeTolerance()
+    {
+        $validation = $this->getValidationFixture(ValidationsFixtures::VALIDATION_NO_ARGS);
+
+        $data = [
+            'srs' => 'EPSG:2154',
+            'model' => 'https://www.geoportail-urbanisme.gouv.fr/standard/covadis_di_2018.json',
+            'plugins' => 'DGPR',
+            'min-size-tolerance' => '25',
+        ];
+
+        $this->client->request(
+            'PATCH',
+            '/api/validations/'.$validation->getUid(),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode($data)
+        );
+
+        $this->assertStatusCode(400, $this->client);
+    }
+
+    /**
+     * Arguments out of the accepted range or format are rejected before the validation.
+     */
+    #[DataProvider('invalidBoundedArgumentsProvider')]
+    public function testUpdateArgumentsRejectsUnacceptableValues(string $name, $value)
+    {
+        $validation = $this->getValidationFixture(ValidationsFixtures::VALIDATION_NO_ARGS);
+
+        $data = [
+            'srs' => 'EPSG:2154',
+            'model' => 'https://www.geoportail-urbanisme.gouv.fr/standard/covadis_di_2018.json',
+            'plugins' => 'DGPR',
+            $name => $value,
+        ];
+
+        $this->client->request(
+            'PATCH',
+            '/api/validations/'.$validation->getUid(),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode($data)
+        );
+
+        $this->assertStatusCode(400, $this->client);
+    }
+
+    public static function invalidBoundedArgumentsProvider(): array
+    {
+        return [
+            'max-errors zero' => ['max-errors', 0],
+            'max-errors too large' => ['max-errors', 2000000000],
+            'dgpr-tolerance negative' => ['dgpr-tolerance', -1],
+            'dgpr-simplify too large' => ['dgpr-simplify', 100000],
+            'min-size not a number' => ['min-size-tolerance', '[[a, -1, -1], [1, 1, 25]]'],
+            'min-size NaN' => ['min-size-tolerance', '[[NaN, -1, -1], [1, 1, 25]]'],
+            'min-size missing value' => ['min-size-tolerance', '[[-1, -1], [1, 1, 25]]'],
+            'min-size too many values' => ['min-size-tolerance', '[[-1, -1, -1, -1], [1, 1, 25, 1]]'],
+            'complexity not a number' => ['complexity-tolerance', '[[-1, 500, 500, x, 50000], [200000, 1000, 1000, 10, 50000]]'],
+            'complexity fractional count' => ['complexity-tolerance', '[[-1, 500.5, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]'],
+            'complexity missing value' => ['complexity-tolerance', '[[-1, 500, 500, 0.1], [200000, 1000, 1000, 10, 50000]]'],
+        ];
+    }
+
+    /**
      * Updating arguments with invalid boolean values.
      */
     public function testUpdateArgumentsInvalidBoolean()

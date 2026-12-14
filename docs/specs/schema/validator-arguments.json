@@ -11,7 +11,8 @@
       "format": "uri",
       "pattern": "^https://[A-Za-z0-9.-]+/[^\\s\\\\@]*$",
       "description": "L'url (https) vers le modèle de données, sur un hôte autorisé (VALIDATOR_MODEL_ALLOWED_HOSTS)",
-      "example": "https://www.geoportail-urbanisme.gouv.fr/standard/cnig_PLU_2017.json"
+      "example": "https://www.geoportail-urbanisme.gouv.fr/standard/cnig_PLU_2017.json",
+      "maxLength": 2048
     },
     "srs": {
       "type": "string",
@@ -50,7 +51,9 @@
       "type": "integer",
       "description": "Le nombre maximum d'erreurs reportées pour chaque code d'erreur",
       "default": 30,
-      "example": 30
+      "example": 30,
+      "minimum": 1,
+      "maximum": 10000
     },
     "normalize": {
       "type": "boolean",
@@ -81,12 +84,16 @@
     "dgpr-tolerance": {
       "type": "integer",
       "description": "tolerance expresed in meter",
-      "example": 10
+      "example": 10,
+      "minimum": 0,
+      "maximum": 1000
     },
     "dgpr-simplify": {
       "type": "integer",
       "description": "geometry simplification before postgis validation expresed in meters",
-      "example": 2
+      "example": 2,
+      "minimum": 0,
+      "maximum": 1000
     },
     "dgpr-safe-simplify": {
       "type": "boolean",
@@ -105,9 +112,17 @@
     },
     "complexity-tolerance": {
       "type": "string",
-      "description": "Seuils de complexité géométrique (validator-cli >= 4.7.3, contrôle de validator-core : avec ou sans plugin) : avertissement puis erreur, 5 valeurs par groupe (sommets, parties, anneaux, densité en sommets par mètre, sommets à partir desquels la densité est contrôlée), -1 désactive un nombre maximum. Codes ATTRIBUTE_GEOMETRY_COMPLEXITY_WARNING et ATTRIBUTE_GEOMETRY_COMPLEXITY_ERROR",
-      "pattern": "^\\[\\[[^\\[\\]]+\\], \\[[^\\[\\]]+\\]\\]$",
-      "example": "[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]"
+      "description": "Seuils de complexité géométrique (validator-cli >= 4.7.3, contrôle de validator-core : avec ou sans plugin) : avertissement puis erreur, 5 valeurs par groupe (sommets, parties, anneaux, densité en sommets par mètre, sommets à partir desquels la densité est contrôlée), -1 désactive un nombre maximum. Codes ATTRIBUTE_GEOMETRY_COMPLEXITY_WARNING et ATTRIBUTE_GEOMETRY_COMPLEXITY_ERROR Sommets, parties, anneaux et sommets de la densité : entiers ; densité : nombre décimal.",
+      "pattern": "^\\[\\s*\\[-?[0-9]{1,10}\\s*,\\s*-?[0-9]{1,10}\\s*,\\s*-?[0-9]{1,10}\\s*,\\s*-?[0-9]{1,15}(\\.[0-9]{1,15})?\\s*,\\s*-?[0-9]{1,10}\\]\\s*,\\s*\\[-?[0-9]{1,10}\\s*,\\s*-?[0-9]{1,10}\\s*,\\s*-?[0-9]{1,10}\\s*,\\s*-?[0-9]{1,15}(\\.[0-9]{1,15})?\\s*,\\s*-?[0-9]{1,10}\\]\\s*\\]$",
+      "example": "[[-1, 500, 500, 0.1, 50000], [200000, 1000, 1000, 10, 50000]]",
+      "maxLength": 300
+    },
+    "min-size-tolerance": {
+      "type": "string",
+      "description": "Seuils de taille minimale des géométries (validator-cli >= 4.7.5, contrôle de validator-core : avec ou sans plugin) : avertissement puis erreur, 3 valeurs par groupe (périmètre minimal d'un polygone en mètres, longueur minimale d'un linéaire en mètres, aire minimale d'un polygone en mètres carrés), une valeur négative (-1) désactive un seuil. Codes ATTRIBUTE_GEOMETRY_MIN_SIZE_WARNING et ATTRIBUTE_GEOMETRY_MIN_SIZE_ERROR",
+      "pattern": "^\\[\\s*\\[-?[0-9]{1,15}(\\.[0-9]{1,15})?\\s*,\\s*-?[0-9]{1,15}(\\.[0-9]{1,15})?\\s*,\\s*-?[0-9]{1,15}(\\.[0-9]{1,15})?\\]\\s*,\\s*\\[-?[0-9]{1,15}(\\.[0-9]{1,15})?\\s*,\\s*-?[0-9]{1,15}(\\.[0-9]{1,15})?\\s*,\\s*-?[0-9]{1,15}(\\.[0-9]{1,15})?\\]\\s*\\]$",
+      "example": "[[-1, -1, -1], [1, 1, 25]]",
+      "maxLength": 300
     },
     "delete-data": {
       "type": "boolean",

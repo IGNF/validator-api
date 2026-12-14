@@ -23,6 +23,7 @@ Branche `upgrade/php85-symfony74` : montée de version PHP 8.5 / Symfony 7.4 et 
 - **La structure de la base est gérée par les migrations Doctrine.** `DB_UPGRADE=1` lance `doctrine:migrations:migrate` à la place de `doctrine:schema:update`. La migration initiale aligne aussi les bases existantes : elle ajoute les colonnes manquantes, passe `status` et `delete_data` en `NOT NULL` et ajoute la contrainte `CHECK` sur les statuts.
 - **Adresse IP des clients dans les logs** : derrière un reverse proxy, c'est l'IP du client (`X-Forwarded-For`) qui est enregistrée, et non plus celle du proxy. C'est le cas dans les logs applicatifs (`extra.ip`, à partir de `TRUSTED_PROXIES`) comme dans le log d'accès Apache (`mod_remoteip`, proxys des réseaux privés).
 - **`complexity-tolerance` nécessite validator-cli.jar >= 4.7.3** (`VALIDATOR_VERSION` de `bin/install-validator.sh`). Le client envoie cet argument par défaut pour les standards DGPR et PPR : avec un jar plus ancien, ces validations échouent (option inconnue).
+- **`min-size-tolerance` nécessite validator-cli.jar >= 4.7.5** (`VALIDATOR_VERSION` de `bin/install-validator.sh`). Nouvel argument (seuils de taille minimale des géométries : périmètre, longueur, aire), à renseigner par le client ; il n'est pas envoyé par défaut sauf pour les standards PPR.
 - **Tests** : la base `validator_api_test` est désormais utilisée. Auparavant ils tournaient, par erreur, sur la base `validator_api` et la purgeaient. `make test` crée la base si besoin.
 
 ### Authentification OIDC
