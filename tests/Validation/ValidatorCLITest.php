@@ -64,4 +64,11 @@ class ValidatorCLITest extends TestCase
             '--min-size-tolerance', '[[-1, -1, -1], [1, 1, 25]]',
         ], $args);
     }
+
+    public function testNoPlugin(): void
+    {
+        $args = $this->reconstructArgs(['plugins' => 'NONE']);
+
+        $this->assertSame(['--plugins', 'NONE'], $args);
+    }
 }

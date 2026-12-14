@@ -63,12 +63,13 @@
     },
     "plugins": {
       "type": "string",
-      "description": "Plugins du validator-cli.jar à utiliser",
+      "description": "Plugins du validator-cli.jar à utiliser. NONE : aucun plugin (remplace le plugin par défaut du modèle, validator-cli.jar >= 4.7.5)",
       "example": "PCRS",
       "enum": [
         "DGPR",
         "CNIG",
-        "PCRS"
+        "PCRS",
+        "NONE"
       ]
     },
     "encoding": {
