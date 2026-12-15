@@ -75,6 +75,8 @@ Branche `upgrade/php85-symfony74` : montée de version PHP 8.5 / Symfony 7.4 et 
 
 ### Ajouté
 
+- La politique de sécurité du contenu (`connect-src`) autorise les hôtes de `VALIDATOR_MODEL_ALLOWED_HOSTS` : le client (v0.6.14) y lit la liste des modèles (`api/models.json` des dépôts de configuration) et les options par défaut (`defaultOptions`) du modèle choisi pour afficher les paramètres appliqués.
+- Argument `plugins` : valeur `NONE` (aucun plugin, remplace le plugin par défaut du modèle, validator-cli.jar ≥ 4.7.5).
 - Le fichier `document-info.json` produit par le validator (option `normalize`) est exposé dans le champ `document_info` des validations.
 - `GET /api/validations/{uid}/report` : rapport de validation imprimable (HTML), à enregistrer en PDF avec le navigateur. Avec `?print`, la boîte de dialogue d'impression s'ouvre directement.
 - Rapport PDF : colonnes « Attribut » (`attribute`) et « ID objet » (`id`) ([validator-api-client#30](https://github.com/IGNF/validator-api-client/issues/30)).

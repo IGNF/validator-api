@@ -12,10 +12,10 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 class SecurityHeadersListenerTest extends TestCase
 {
-    private function dispatch(Response $response, bool $debug = false, int $type = HttpKernelInterface::MAIN_REQUEST): Response
+    private function dispatch(Response $response, bool $debug = false, int $type = HttpKernelInterface::MAIN_REQUEST, string $modelHosts = ''): Response
     {
         $event = new ResponseEvent($this->createStub(HttpKernelInterface::class), new Request(), $type, $response);
-        (new SecurityHeadersListener($debug))($event);
+        (new SecurityHeadersListener($debug, $modelHosts))($event);
 
         return $response;
     }
@@ -29,6 +29,24 @@ class SecurityHeadersListenerTest extends TestCase
         $this->assertEquals('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
         $this->assertStringContainsString("script-src 'self';", $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString("frame-ancestors 'none'", $response->headers->get('Content-Security-Policy'));
+    }
+
+    public function testConnectSrcAllowsTheHostsOfTheModels()
+    {
+        $response = $this->dispatch(new Response('<html></html>'), false, HttpKernelInterface::MAIN_REQUEST, 'geoportail-urbanisme.gouv.fr, ignf.github.io,bad host;x');
+
+        $this->assertStringContainsString(
+            "connect-src 'self' https://geoportail-urbanisme.gouv.fr https://*.geoportail-urbanisme.gouv.fr https://ignf.github.io https://*.ignf.github.io;",
+            $response->headers->get('Content-Security-Policy')
+        );
+        $this->assertStringNotContainsString('bad host', $response->headers->get('Content-Security-Policy'));
+    }
+
+    public function testConnectSrcIsSelfWithoutModelHosts()
+    {
+        $response = $this->dispatch(new Response('<html></html>'));
+
+        $this->assertStringContainsString("connect-src 'self';", $response->headers->get('Content-Security-Policy'));
     }
 
     public function testJsonResponseHasNoCsp()
