@@ -37,9 +37,19 @@ WORKDIR /opt/validator-api
 COPY package.json package-lock.json webpack.config.js ./
 COPY assets ./assets
 # produces public/build, public/vendor/validator-api-client, public/css, public/font, public/img and public/doc
-RUN npm ci --no-audit --no-fund \
+RUN npm ci --no-audit --no-fund --ignore-scripts \
   && npm run build \
   && rm -rf node_modules
+
+#----------------------------------------------------------------------
+# Validator stage - validator-cli.jar ------------------------------------
+#----------------------------------------------------------------------
+# dedicated stage : layer cached as long as bin/install-validator.sh (version, sha256) is unchanged,
+# and no curl in the final image (no install / purge of curl in the production stage).
+FROM ${REGISTRY}/library/composer:${COMPOSER_IMAGE_VERSION} AS validator
+
+COPY bin/install-validator.sh /tmp/install-validator.sh
+RUN sh /tmp/install-validator.sh /opt/validator-cli.jar
 
 #----------------------------------------------------------------------
 # Source stage - application code ----------------------------------------
@@ -110,9 +120,13 @@ RUN apt-get update -qq \
     php${PHP_VERSION}-curl \
     # java & ogr2ogr, required by validator-cli.jar
     openjdk-${OPENJDK_VERSION}-jre-headless gdal-bin \
+  && apt-get upgrade -y --no-install-recommends \
+  # Installed versions, traced in the build log (not pinned to the patch level)
+  && . /etc/os-release && echo "Ubuntu ${VERSION}" \
+  && dpkg-query -W -f='${Package} ${Version}\n' php${PHP_VERSION} apache2 \
+    openjdk-${OPENJDK_VERSION}-jre-headless gdal-bin \
   && java -version \
   && ogrinfo --version \
-  && apt-get upgrade -y --no-install-recommends \
   && apt-get autoremove -y \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
@@ -143,31 +157,32 @@ RUN chmod +x /usr/local/bin/apache2-foreground \
   && a2enconf security \
   && a2enmod rewrite remoteip headers \
   # Reduced surface : modules and confs enabled by default on Ubuntu, not needed here (listing, /server-status,
-  # negotiation, /icons alias, HTTP authentication, Order/Allow syntax, CGI)
-  && a2dismod -f autoindex status negotiation alias auth_basic authn_file authz_user access_compat \
+  # negotiation, /icons alias, HTTP authentication, access by address or host name, Order/Allow syntax, CGI).
+  # The vhost only uses "Require all granted|denied" (mod_authz_core) ; mod_env and mod_setenvif stay enabled.
+  && a2dismod -f autoindex status negotiation alias auth_basic authn_file authn_core authz_user authz_host \
+    access_compat \
   && a2disconf serve-cgi-bin other-vhosts-access-log \
+  # PHP extensions never called by the application nor by its production dependencies : removed from mod_php
+  # only. The command line keeps them (bin/console, phpunit needs xmlwriter, composer needs phar).
+  && phpdismod -v ${PHP_VERSION} -s apache2 calendar ffi ftp gettext phar readline shmop sysvmsg sysvsem sysvshm \
+    xmlreader xmlwriter xsl \
   # Build fails if the configuration is invalid or if a module exposed by recent flaws (mod_http2, mod_md,
   # mod_vhost_alias) or a module disabled above is loaded
   && apache2ctl configtest \
-  && ! apache2ctl -M 2>/dev/null | grep -Eq '^ *(http2|md|vhost_alias|status|autoindex|negotiation)_module'
+  && ! apache2ctl -M 2>/dev/null | grep -Eq '^ *(http2|md|vhost_alias|status|autoindex|negotiation|authz_host|access_compat)_module' \
+  # Build fails if an extension removed above is still enabled for mod_php
+  && [ -z "$(find /etc/php/${PHP_VERSION}/apache2/conf.d -regextype posix-extended \
+    -regex '.*-(calendar|ffi|ftp|gettext|phar|readline|shmop|sysvmsg|sysvsem|sysvshm|xmlreader|xmlwriter|xsl)\.ini')" ]
 
 #----------------------------------------------------------------------
 # Setup /opt/ign-validator/validator-cli.jar
 # (version and sha256 are defined in bin/install-validator.sh)
 #----------------------------------------------------------------------
-COPY bin/install-validator.sh /tmp/install-validator.sh
-RUN apt-get update -qq \
-  && apt-get install --no-install-recommends -y curl \
-  && mkdir -p /opt/ign-validator \
-  && sh /tmp/install-validator.sh ${VALIDATOR_PATH} \
-  && echo "validator-cli.jar version : $(java -jar ${VALIDATOR_PATH} version)" \
-  && rm -rf /tmp/install-validator.sh /tmp/hsperfdata_root \
-  && apt-get purge -y curl \
-  && apt-get autoremove -y \
-  # Echec du build si curl reste present dans l'image
+COPY --from=validator /opt/validator-cli.jar ${VALIDATOR_PATH}
+RUN echo "validator-cli.jar version : $(java -jar ${VALIDATOR_PATH} version)" \
+  && rm -rf /tmp/hsperfdata_root \
+  # Build fails if curl is present in the image (no package must install it)
   && ! [ -e /usr/bin/curl ] \
-  && apt-get clean \
-  && rm -rf /var/lib/apt/lists/* \
   # Remove unused Canonical Pebble bundled in the Ubuntu base image
   # (vulnerable Go stdlib, not used: container runs via bin/application.sh)
   && rm -rf /usr/bin/pebble /var/lib/pebble
@@ -177,7 +192,8 @@ RUN apt-get update -qq \
 #----------------------------------------------------------------------
 COPY --from=source /opt/validator-api /opt/validator-api
 WORKDIR /opt/validator-api
-COPY --from=composer --chown=www-data:www-data /opt/validator-api/vendor ./vendor
+# code, dependencies and assets owned by root (not writable by www-data, which only writes in var/)
+COPY --from=composer /opt/validator-api/vendor ./vendor
 COPY --from=assets /opt/validator-api/public ./public
 
 #----------------------------------------------------------------------
